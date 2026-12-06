@@ -103,18 +103,6 @@ export const TransferModal: React.FC<TransferModalProps> = ({ user, envelopes, i
         splitType: 'personal'
       });
 
-      // 3. Update From Envelope spent (increment positive)
-      const fromEnvRef = doc(db, userPath, 'envelopes', fromEnv.id);
-      batch.update(fromEnvRef, {
-        spent: (Number(fromEnv.spent) || 0) + numAmount
-      });
-
-      // 4. Update To Envelope spent (increment negative)
-      const toEnvRef = doc(db, userPath, 'envelopes', toEnv.id);
-      batch.update(toEnvRef, {
-        spent: (Number(toEnv.spent) || 0) - numAmount
-      });
-
       await batch.commit();
       console.log("Transfer successful!");
       onClose();
