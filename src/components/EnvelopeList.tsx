@@ -39,7 +39,7 @@ export const EnvelopeList: React.FC<EnvelopeListProps> = ({ envelopeStats, dateM
                 <h4 className="font-bold text-lg leading-none text-stone-900 group-hover:text-blue-700 transition-colors">{env.name}</h4>
                 <div className="flex items-start gap-2 mt-2">
                   <span className="text-[10px] text-stone-500 font-mono uppercase tracking-tight">
-                    Spent: ${Math.max(0, Math.round(env.spentFromThisMonthEnvelope)).toLocaleString()} of ${env.defaultAlloc.toLocaleString()}
+                    Spent: ${Math.round(env.monthSpent).toLocaleString()} of ${env.defaultAlloc.toLocaleString()}
                     {env.rolloverFromLastMonth !== 0 && (
                       <>
                         <br />

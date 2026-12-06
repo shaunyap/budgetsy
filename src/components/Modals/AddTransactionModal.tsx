@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { X } from 'lucide-react';
 import { db, APP_ID } from '../../config/firebase';
-import { collection, addDoc, doc, updateDoc, increment } from 'firebase/firestore';
+import { collection, addDoc } from 'firebase/firestore';
 import { User } from 'firebase/auth';
 import { Envelope, Transaction } from '../../types';
 
@@ -139,13 +139,6 @@ export const AddTransactionModal: React.FC<AddTransactionModalProps> = ({ user, 
         date: transactionDate,
         splitType
       });
-
-      if (selectedEnv) {
-        const envRef = doc(db, userPath, 'envelopes', category);
-        await updateDoc(envRef, {
-          spent: increment(personalImpact)
-        });
-      }
 
       setAmount(''); setMerchant(''); setNotes('');
       onClose();

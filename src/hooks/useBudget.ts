@@ -10,6 +10,7 @@ import {
 import { db, APP_ID } from '../config/firebase';
 import { User } from 'firebase/auth';
 import { Envelope, Transaction, DateMetrics, Totals, DEFAULT_ENVELOPES } from '../types';
+import { spentByEnvelope, isInMonth } from '../lib/budgetMath';
 
 export const useBudget = (user: User | null) => {
   const [envelopes, setEnvelopes] = useState<Envelope[]>([]);
@@ -89,13 +90,19 @@ export const useBudget = (user: User | null) => {
     };
   }, []);
 
+  // Transactions are the source of truth for spending. The old stored `spent`
+  // field can drift when transactions are imported outside this app.
+  const balancedEnvelopes = useMemo(() => {
+    const totals = spentByEnvelope(transactions);
+    return envelopes.map(env => ({ ...env, spent: totals.get(env.id) || 0 }));
+  }, [envelopes, transactions]);
+
   const totals: Totals = useMemo(() => {
-    const envelopeStats = envelopes.map(env => {
+    const envelopeStats = balancedEnvelopes.map(env => {
       const allTransactionsForEnv = transactions.filter(t => t.categoryId === env.id);
       
       const monthTransactionsForEnv = allTransactionsForEnv.filter(t => {
-        const tDate = new Date(t.timestamp);
-        return tDate.getMonth() === dateMetrics.currentMonth && tDate.getFullYear() === dateMetrics.currentYear;
+        return isInMonth(t, dateMetrics.currentYear, dateMetrics.currentMonth);
       });
       
       const monthSpent = monthTransactionsForEnv.reduce((sum, t) => sum + (Number(t.personalImpact) || 0), 0);
@@ -167,7 +174,7 @@ export const useBudget = (user: User | null) => {
       totalThisMonthLeft,
       totalRollover
     };
-  }, [transactions, envelopes, dateMetrics]);
+  }, [transactions, balancedEnvelopes, dateMetrics]);
 
-  return { envelopes, transactions, loading, dateMetrics, totals };
+  return { envelopes: balancedEnvelopes, transactions, loading, dateMetrics, totals };
 };

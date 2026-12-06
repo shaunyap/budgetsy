@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { X, Loader2, Trash2 } from 'lucide-react';
 import { db, APP_ID } from '../../config/firebase';
-import { doc, writeBatch, increment } from 'firebase/firestore';
+import { doc, updateDoc, deleteDoc } from 'firebase/firestore';
 import { User } from 'firebase/auth';
 import { Envelope, Transaction } from '../../types';
 
@@ -132,14 +132,12 @@ export const EditTransactionModal: React.FC<EditTransactionModalProps> = ({ user
     const selectedEnv = envelopes.find(en => en.id === category);
 
     try {
-      const batch = writeBatch(db);
       const transRef = doc(db, userPath, 'transactions', transaction.id);
 
       const [year, month, day] = transactionDate.split('-').map(Number);
       const localTimestamp = new Date(year, month - 1, day).getTime();
 
-      // 1. Update Transaction
-      batch.update(transRef, {
+      await updateDoc(transRef, {
         timestamp: localTimestamp,
         merchant: merchant || 'Misc Expense',
         notes,
@@ -152,28 +150,6 @@ export const EditTransactionModal: React.FC<EditTransactionModalProps> = ({ user
         splitType
       });
 
-      // 2. Adjust Envelope balances
-      // If category changed, refund old and charge new
-      if (category !== transaction.categoryId) {
-        const oldEnvRef = doc(db, userPath, 'envelopes', transaction.categoryId);
-        batch.update(oldEnvRef, {
-          spent: increment(-transaction.personalImpact)
-        });
-
-        const newEnvRef = doc(db, userPath, 'envelopes', category);
-        batch.update(newEnvRef, {
-          spent: increment(newPersonalImpact)
-        });
-      } else {
-        // Just adjust the difference in the same category
-        const diff = newPersonalImpact - transaction.personalImpact;
-        const envRef = doc(db, userPath, 'envelopes', category);
-        batch.update(envRef, {
-          spent: increment(diff)
-        });
-      }
-
-      await batch.commit();
       onClose();
     } catch (err) {
       console.error("Update error:", err);
@@ -194,19 +170,8 @@ export const EditTransactionModal: React.FC<EditTransactionModalProps> = ({ user
     const userPath = `artifacts/${APP_ID}/users/${user.uid}`;
 
     try {
-      const batch = writeBatch(db);
-
-      // 1. Delete transaction
       const transRef = doc(db, userPath, 'transactions', transaction.id);
-      batch.delete(transRef);
-
-      // 2. Refund the envelope balance
-      const envRef = doc(db, userPath, 'envelopes', transaction.categoryId);
-      batch.update(envRef, {
-        spent: increment(-transaction.personalImpact)
-      });
-
-      await batch.commit();
+      await deleteDoc(transRef);
       onClose();
     } catch (err) {
       console.error("Error deleting transaction:", err);
